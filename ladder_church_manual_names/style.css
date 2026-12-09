@@ -1,0 +1,61 @@
+:root{font-family:"Pretendard","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;color:#35455e;background:#fff9ed;font-synthesis:none}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 9% 8%,#ffe5ab 0,transparent 22%),radial-gradient(circle at 92% 20%,#f9d9e9 0,transparent 23%),radial-gradient(circle at 86% 90%,#d9f2e8 0,transparent 28%),#fff9ed}
+.app{max-width:1520px;padding:37px 24px 24px;margin:auto}
+.header{text-align:center;position:relative;margin:0 auto 27px}
+.eyebrow{display:inline-block;font-size:13px;font-weight:800;color:#dc8b48;background:#fff5df;border:1px solid #f9d9a7;padding:8px 16px;border-radius:100px;letter-spacing:.05em}
+.tiny-cross{color:#f7af43;margin:0 6px}
+h1{font-size:clamp(30px,4.4vw,53px);letter-spacing:-.065em;line-height:1.25;margin:17px 0 8px;font-weight:900;color:#465a79}
+h1 span{color:#f18f7d}.header p{margin:0;color:#7d8da0;font-size:15px;font-weight:600}
+.decorations{position:absolute;right:8%;top:20px;color:#efa65d;font-size:24px;display:flex;gap:15px;transform:rotate(15deg)}.decorations span:nth-child(2){color:#8ecbb4;font-size:14px;transform:translateY(32px)}.decorations span:nth-child(3){color:#eda8bd;font-size:15px}
+.game{background:#fff;border:2px solid #f2e8da;border-radius:28px;box-shadow:0 14px 44px #9e77521b;padding:25px 25px 20px;min-width:0}
+.game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;flex-wrap:wrap}.game-title{display:flex;align-items:center;gap:13px}.round-icon{background:#ffe9a6;border-radius:15px;color:#d68b2e;width:48px;height:48px;display:grid;place-items:center;font-size:23px}
+h2{font-size:21px;margin:0 0 3px;letter-spacing:-.04em;color:#43556d}.game-toolbar p{font-size:13px;color:#8a96a5;margin:0}.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+button{font:800 14px inherit;cursor:pointer;border:0;border-radius:13px;padding:12px 18px;transition:transform .15s,background .15s}button:hover{transform:translateY(-2px)}button:focus-visible{outline:3px solid #8fa5f2;outline-offset:3px}.primary{color:#fff;background:#f18c79;box-shadow:0 4px 0 #d97367}.primary:hover{background:#eb7d69}.secondary{color:#657da0;background:#eef6ff;border:1px solid #e0ebf9}.secondary:hover{background:#e3f0ff}
+.message{font-size:13px;color:#719f83;font-weight:650;min-height:23px;padding:0 4px}.message.error{color:#d04963}
+.canvas-scroll{overflow-x:auto;padding:5px 0 10px}.ladder-area{position:relative;min-width:600px;width:100%;height:585px;border-radius:20px;background:linear-gradient(180deg,#fffefa,#fff);border:1px dashed #f1e9dd}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.name-row,.result-row{position:absolute;left:0;right:0;pointer-events:none}.name-row{top:0;height:55px}.result-row{bottom:0;height:51px}
+.name-chip,.result-chip{display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;border-radius:11px;font-weight:850;border:2px solid #e3e9f0;box-shadow:0 4px 9px #5c719014;font-size:14px;max-width:90%;min-width:52px}
+.name-chip{height:41px;padding:0 11px;pointer-events:auto;cursor:pointer;color:#526685;background:#fff;transition:background .16s,transform .16s}.name-chip:hover{background:#fff0cf;border-color:#f4cd79}.name-chip.active{background:#f18c79;color:#fff;border-color:#eb7e6b}
+.result-chip{height:42px;min-width:53px;color:#577d77;background:#e7f8ed;border-color:#c9edd9}.result-chip.active{color:#fff;background:#63bba2;border-color:#50a98f}.result-chip.revealed{background:#fff0ce;border-color:#f7d58b;color:#967041}
+.selection-info{margin-top:18px;min-height:51px;background:#f4fbf7;border:1px solid #dcefe4;border-radius:14px;padding:15px 19px;font-size:14px;line-height:1.65;color:#5c8c79;font-weight:750;text-align:center;overflow-wrap:anywhere}
+footer{margin-top:20px;text-align:center;font-size:13px;font-weight:650;color:#a5a0a1}footer span{color:#ef9f9c}
+@media(max-width:750px){.app{padding:20px 12px}.game{padding:18px 12px}.header{margin-bottom:19px}.header p{font-size:13px}.decorations{display:none}.actions{width:100%;justify-content:center}.actions button{flex:1;min-width:95px;padding:11px 9px;font-size:12px}.ladder-area{min-width:600px}.game-title{margin-bottom:7px}}
+
+/* 선택한 참가자의 이름이 사다리 경로를 따라 이동하는 이름표 */
+.moving-name{position:absolute;left:0;top:0;z-index:5;display:none;align-items:center;justify-content:center;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);min-height:37px;padding:7px 14px;background:#f18c79;color:white;border:2px solid #fff;border-radius:22px;box-shadow:0 6px 18px #795d5060;font-size:15px;font-weight:850;will-change:left,top;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+.moving-name.visible{display:flex}
+.name-chip:disabled,.actions button:disabled{cursor:default;opacity:.62;transform:none}
+
+/* 비밀 사다리 가림막: 출발/도착 이름은 계속 표시하고 중앙 길만 가림 */
+.secret-cover{position:absolute;z-index:3;top:61px;bottom:60px;left:12px;right:12px;display:flex;align-items:center;justify-content:center;border-radius:18px;background:linear-gradient(125deg,#dbf7e9 0%,#e6f6fb 42%,#fff0d8 100%);border:2px solid #fff;box-shadow:inset 0 0 0 1px #b6e4d833;opacity:1;visibility:visible;transform:scaleY(1);transform-origin:top;transition:opacity .65s ease, transform .75s ease, visibility .75s}
+.secret-cover::before,.secret-cover::after{content:'✦';position:absolute;color:#fff;font-size:55px;opacity:.8}.secret-cover::before{top:12%;left:10%}.secret-cover::after{bottom:10%;right:12%}
+.secret-cover.opened{opacity:0;transform:scaleY(.78);visibility:hidden;pointer-events:none}
+.cover-card{position:relative;text-align:center;width:min(570px,88%);background:#fffdf5;border:2px solid #fff;border-radius:23px;box-shadow:0 16px 50px #6f9a9542;padding:32px 20px 27px;transform:rotate(-1deg)}
+.cover-top{font-size:13px;font-weight:800;color:#458d83;background:#e0f8ee;display:inline-block;border-radius:22px;padding:8px 18px}.cover-emoji{font-size:42px;margin:12px 0 5px}.cover-heading{font-weight:950;color:#354f65;font-size:clamp(27px,4vw,44px);letter-spacing:-.07em}.cover-description{font-size:clamp(13px,1.8vw,17px);line-height:1.9;color:#7b8994;margin:12px 0}.cover-description strong{color:#ef826b}.cover-stars{color:#f3ad61;font-size:23px}.start-btn{font-size:16px;background:#f07869;padding:13px 27px;box-shadow:0 5px 0 #c96459}.start-btn:hover{background:#e96f5f}
+.name-row{z-index:4}.result-row{z-index:4}
+.name-chip.active{background:#f18c79;color:white;border-color:#ed7a66;box-shadow:0 0 0 4px #fce6de}
+@media(max-width:750px){.cover-card{padding:30px 12px}.secret-cover{left:8px;right:8px}}
+
+/* 이름은 초기 빈 칸: 진행자가 각 칸에서 직접 선택 */
+.name-select{position:absolute;top:0;display:block;height:43px;width:105px;max-width:calc(100% - 8px);padding:0 22px 0 8px;text-align:center;text-align-last:center;border:2px solid #d8e8e5;background:#fff;color:#4e6477;font-size:13px;font-weight:800;border-radius:12px;box-shadow:0 4px 10px #54747719;pointer-events:auto;cursor:pointer;z-index:5;appearance:auto}
+.name-select:hover,.name-select:focus{border-color:#f1ab82;background:#fff7eb;outline:none}
+.name-select.active{border-color:#f18c79;background:#fff0e9}
+.name-select:disabled{opacity:.9;cursor:default}
+
+/* 결과는 안내 문장 대신 하단 번호 칸 안에 이름을 직접 표시 */
+.result-chip{height:51px;min-width:82px;max-width:132px;flex-direction:column;gap:1px;padding:4px 7px;line-height:1.15;transition:background .2s}
+.result-number{font-size:13px;font-weight:900}
+.result-person{font-size:13px;font-weight:850;color:#7d5c35;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-chip:not(.revealed) .result-person{display:none}
+.result-chip.revealed{background:#fff0ce;border-color:#f7d58b;color:#967041}
+.result-chip.revealed .result-person{display:block}
+.result-row{height:58px;bottom:0}
+
+/* 등록된 참가자 명단에서 직접 이름을 입력하는 6개 칸 */
+.name-input{position:absolute;top:0;height:43px;width:116px;max-width:calc(100% - 8px);padding:0 8px;text-align:center;border:2px solid #d8e8e5;background:#fff;color:#4e6477;font:800 14px "Pretendard","Noto Sans KR",system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 10px #54747719;pointer-events:auto;z-index:5}
+.name-input::placeholder{color:#a3b2b7;font-weight:650}
+.name-input:hover,.name-input:focus{border-color:#f1ab82;background:#fff7eb;outline:none}
+.name-input.active{border-color:#f18c79;background:#fff0e9}
+.name-input:disabled{opacity:.9;cursor:default}

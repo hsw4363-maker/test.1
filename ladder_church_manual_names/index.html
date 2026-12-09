@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>은총이 함께하는 사다리타기</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <span class="eyebrow"><span class="tiny-cross" aria-hidden="true">✦</span> 우리 성당의 즐거운 은총 시간 <span class="tiny-cross" aria-hidden="true">✦</span></span>
+      <h1>은총이 함께하는 <span>은총 사다리타기!</span></h1>
+      <div class="decorations" aria-hidden="true"><span>✿</span><span>✦</span><span>✿</span></div>
+    </header>
+    <section class="game" aria-label="사다리타기 게임">
+      <div class="game-toolbar">
+        <div class="game-title">
+        </div>
+        <div class="actions">
+          <button id="startBtn" class="primary start-btn" type="button">▶ 시작!</button>
+          <button id="shuffleBtn" class="secondary" type="button">이름 위치 섞기</button>
+          <button id="buildBtn" class="secondary" type="button">새 사다리</button>
+          <button id="revealBtn" class="secondary" type="button">전체 결과 보기</button>
+        </div>
+      </div>
+      <div class="canvas-scroll">
+        <div id="ladderArea" class="ladder-area">
+          <canvas id="ladderCanvas" aria-label="사다리 경로"></canvas>
+          <div id="cover" class="secret-cover" aria-hidden="true"><div class="cover-card"><div class="cover-top">✦ 두근두근 은총의 시간 ✦</div><div class="cover-emoji">🎁</div><div class="cover-heading">은총의 사다리</div><div class="cover-description">어디로 이어질까요?<br></div><div class="cover-stars">✳ &nbsp; ✧ &nbsp; ✳</div></div></div>
+          <div id="nameRow" class="name-row"></div>
+          <div id="movingName" class="moving-name" aria-hidden="true"></div>
+          <div id="resultRow" class="result-row"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
