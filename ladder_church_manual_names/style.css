@@ -1,61 +1,44 @@
-:root{font-family:"Pretendard","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;color:#35455e;background:#fff9ed;font-synthesis:none}
+:root{font-family:"Pretendard","Noto Sans KR",system-ui,-apple-system,"Segoe UI",sans-serif;color:#40546d;background:#fff9ef;font-synthesis:none}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 9% 8%,#ffe5ab 0,transparent 22%),radial-gradient(circle at 92% 20%,#f9d9e9 0,transparent 23%),radial-gradient(circle at 86% 90%,#d9f2e8 0,transparent 28%),#fff9ed}
-.app{max-width:1520px;padding:37px 24px 24px;margin:auto}
-.header{text-align:center;position:relative;margin:0 auto 27px}
-.eyebrow{display:inline-block;font-size:13px;font-weight:800;color:#dc8b48;background:#fff5df;border:1px solid #f9d9a7;padding:8px 16px;border-radius:100px;letter-spacing:.05em}
-.tiny-cross{color:#f7af43;margin:0 6px}
-h1{font-size:clamp(30px,4.4vw,53px);letter-spacing:-.065em;line-height:1.25;margin:17px 0 8px;font-weight:900;color:#465a79}
-h1 span{color:#f18f7d}.header p{margin:0;color:#7d8da0;font-size:15px;font-weight:600}
-.decorations{position:absolute;right:8%;top:20px;color:#efa65d;font-size:24px;display:flex;gap:15px;transform:rotate(15deg)}.decorations span:nth-child(2){color:#8ecbb4;font-size:14px;transform:translateY(32px)}.decorations span:nth-child(3){color:#eda8bd;font-size:15px}
-.game{background:#fff;border:2px solid #f2e8da;border-radius:28px;box-shadow:0 14px 44px #9e77521b;padding:25px 25px 20px;min-width:0}
-.game-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px;flex-wrap:wrap}.game-title{display:flex;align-items:center;gap:13px}.round-icon{background:#ffe9a6;border-radius:15px;color:#d68b2e;width:48px;height:48px;display:grid;place-items:center;font-size:23px}
-h2{font-size:21px;margin:0 0 3px;letter-spacing:-.04em;color:#43556d}.game-toolbar p{font-size:13px;color:#8a96a5;margin:0}.actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-button{font:800 14px inherit;cursor:pointer;border:0;border-radius:13px;padding:12px 18px;transition:transform .15s,background .15s}button:hover{transform:translateY(-2px)}button:focus-visible{outline:3px solid #8fa5f2;outline-offset:3px}.primary{color:#fff;background:#f18c79;box-shadow:0 4px 0 #d97367}.primary:hover{background:#eb7d69}.secondary{color:#657da0;background:#eef6ff;border:1px solid #e0ebf9}.secondary:hover{background:#e3f0ff}
-.message{font-size:13px;color:#719f83;font-weight:650;min-height:23px;padding:0 4px}.message.error{color:#d04963}
-.canvas-scroll{overflow-x:auto;padding:5px 0 10px}.ladder-area{position:relative;min-width:600px;width:100%;height:585px;border-radius:20px;background:linear-gradient(180deg,#fffefa,#fff);border:1px dashed #f1e9dd}
-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.name-row,.result-row{position:absolute;left:0;right:0;pointer-events:none}.name-row{top:0;height:55px}.result-row{bottom:0;height:51px}
-.name-chip,.result-chip{display:flex;align-items:center;justify-content:center;text-align:center;white-space:nowrap;border-radius:11px;font-weight:850;border:2px solid #e3e9f0;box-shadow:0 4px 9px #5c719014;font-size:14px;max-width:90%;min-width:52px}
-.name-chip{height:41px;padding:0 11px;pointer-events:auto;cursor:pointer;color:#526685;background:#fff;transition:background .16s,transform .16s}.name-chip:hover{background:#fff0cf;border-color:#f4cd79}.name-chip.active{background:#f18c79;color:#fff;border-color:#eb7e6b}
-.result-chip{height:42px;min-width:53px;color:#577d77;background:#e7f8ed;border-color:#c9edd9}.result-chip.active{color:#fff;background:#63bba2;border-color:#50a98f}.result-chip.revealed{background:#fff0ce;border-color:#f7d58b;color:#967041}
-.selection-info{margin-top:18px;min-height:51px;background:#f4fbf7;border:1px solid #dcefe4;border-radius:14px;padding:15px 19px;font-size:14px;line-height:1.65;color:#5c8c79;font-weight:750;text-align:center;overflow-wrap:anywhere}
-footer{margin-top:20px;text-align:center;font-size:13px;font-weight:650;color:#a5a0a1}footer span{color:#ef9f9c}
-@media(max-width:750px){.app{padding:20px 12px}.game{padding:18px 12px}.header{margin-bottom:19px}.header p{font-size:13px}.decorations{display:none}.actions{width:100%;justify-content:center}.actions button{flex:1;min-width:95px;padding:11px 9px;font-size:12px}.ladder-area{min-width:600px}.game-title{margin-bottom:7px}}
-
-/* 선택한 참가자의 이름이 사다리 경로를 따라 이동하는 이름표 */
-.moving-name{position:absolute;left:0;top:0;z-index:5;display:none;align-items:center;justify-content:center;white-space:nowrap;pointer-events:none;transform:translate(-50%,-50%);min-height:37px;padding:7px 14px;background:#f18c79;color:white;border:2px solid #fff;border-radius:22px;box-shadow:0 6px 18px #795d5060;font-size:15px;font-weight:850;will-change:left,top;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+html,body{margin:0;min-height:100%;height:100%}
+body{background:radial-gradient(circle at 3% 7%,#ffebbd 0,transparent 25%),radial-gradient(circle at 96% 8%,#fbe2e8 0,transparent 28%),#fff9ef}
+.app{height:100dvh;min-height:590px;max-width:none;padding:10px 12px 12px;display:flex}
+.game{width:100%;min-height:0;display:flex;flex-direction:column;background:#fff;border:2px solid #f1e8d9;border-radius:23px;box-shadow:0 10px 32px #94785b20;padding:12px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;min-height:46px}
+.game-title{display:flex;align-items:center;gap:9px;white-space:nowrap;font-size:19px;letter-spacing:-.045em}
+.star{height:43px;width:43px;background:#ffe8a4;color:#da9234;border-radius:14px;display:grid;place-items:center;font-size:23px}
+.pill{background:#e8f8ed;color:#3f9877;font-size:12px;letter-spacing:0;padding:5px 9px;border-radius:15px}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+button{font-family:inherit;cursor:pointer;font-size:13px;font-weight:800;border:1px solid #dfebf7;border-radius:13px;color:#617ca2;background:#edf5ff;padding:10px 13px;white-space:nowrap;transition:background .15s,transform .15s}
+button:hover:not(:disabled){background:#e3effe;transform:translateY(-1px)}button:focus-visible{outline:3px solid #88a8f3;outline-offset:2px}
+button:disabled{cursor:default;opacity:.55;transform:none}
+button.primary{color:#fff;background:#f07869;box-shadow:0 4px 0 #ce6c60;border-color:#f07869;font-size:15px;padding:11px 20px}
+button.primary:hover:not(:disabled){background:#e96d5d}
+.scroll-area{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden}
+.ladder-area{position:relative;width:100%;min-width:1080px;height:100%;min-height:0;overflow:hidden;border-radius:17px;border:1px dashed #f1e7d7;background:linear-gradient(180deg,#fffefa,#fcfffd)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.name-row,.result-row{pointer-events:none;position:absolute;left:0;right:0;z-index:5}
+.name-row{top:0;height:68px}.result-row{bottom:0;height:70px}
+.name-input{position:absolute;top:9px;transform:translateX(-50%);height:45px;width:clamp(88px,8vw,130px);text-align:center;font:800 14px "Pretendard","Noto Sans KR",system-ui,sans-serif;color:#415f72;background:#fff;border-radius:13px;border:2px solid #d8e8e6;box-shadow:0 5px 12px #54747716;outline:0;padding:0 6px;pointer-events:auto;transition:border-color .13s}
+.name-input::placeholder{color:#a9b8bd;font-weight:650}.name-input:focus,.name-input.selected{border-color:#f38d7a;background:#fff2ed;box-shadow:0 0 0 3px #f6a98a2b}
+.result-chip{position:absolute;top:3px;transform:translateX(-50%);height:55px;min-width:80px;width:clamp(84px,8vw,128px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;padding:4px 5px;border:2px solid #c9ecd9;border-radius:11px;background:#e7f7ed;color:#537b74;line-height:1.2;box-shadow:0 4px 12px #779a8e12}
+.result-chip .num{font-size:13px;font-weight:900}.result-chip .person{display:none;max-width:100%;font-weight:900;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-chip.revealed{background:#fff2d6;border-color:#f4d894;color:#8c6a3a}.result-chip.revealed .person{display:block}
+.result-chip.active{background:#64bba6;border-color:#4ea995;color:#fff}.result-chip.active .person{color:#fff}
+.moving-name{position:absolute;z-index:9;left:0;top:0;display:none;align-items:center;justify-content:center;transform:translate(-50%,-50%);max-width:160px;min-width:58px;min-height:36px;padding:7px 14px;border-radius:21px;border:2px solid #fff;box-shadow:0 7px 22px #56647d66;font-size:14px;font-weight:850;white-space:nowrap;pointer-events:none;overflow:hidden;text-overflow:ellipsis;color:#fff;will-change:left,top,transform}
 .moving-name.visible{display:flex}
-.name-chip:disabled,.actions button:disabled{cursor:default;opacity:.62;transform:none}
+.secret-cover{position:absolute;z-index:3;left:10px;right:10px;top:70px;bottom:72px;border-radius:18px;border:2px solid #fff;display:flex;align-items:center;justify-content:center;background:linear-gradient(125deg,#daf7e9 0%,#e6f6fb 45%,#fff0d5 100%);box-shadow:inset 0 0 0 1px #bde3d844;visibility:visible;opacity:1;transition:opacity .38s ease,visibility .38s;pointer-events:none}
+.secret-cover::before,.secret-cover::after{content:'✦';position:absolute;font-size:43px;color:white;opacity:.75}
+.secret-cover::before{left:12%;top:15%}.secret-cover::after{right:11%;bottom:15%}
+.secret-cover.opened{opacity:0;visibility:hidden}
+.cover-card{width:min(550px,85%);padding:30px 18px;background:#fffdf6;border:2px solid white;border-radius:25px;text-align:center;box-shadow:0 15px 40px #6f9a9540;transform:rotate(-.7deg)}
+.cover-tiny{display:inline-block;color:#479381;background:#e1f8ef;padding:7px 15px;border-radius:20px;font-size:12px;font-weight:800}.gift{font-size:37px;margin:10px 0 5px}.cover-title{font-size:clamp(28px,4vw,41px);font-weight:950;letter-spacing:-.06em;color:#37556e}.cover-description{font-size:13px;line-height:1.8;color:#87949f;margin-top:10px}
+.sr-only{position:absolute;height:1px;width:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@media(max-width:1160px){.toolbar{justify-content:center}.actions{justify-content:center}.app{padding:8px}.game{padding:8px}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 
-/* 비밀 사다리 가림막: 출발/도착 이름은 계속 표시하고 중앙 길만 가림 */
-.secret-cover{position:absolute;z-index:3;top:61px;bottom:60px;left:12px;right:12px;display:flex;align-items:center;justify-content:center;border-radius:18px;background:linear-gradient(125deg,#dbf7e9 0%,#e6f6fb 42%,#fff0d8 100%);border:2px solid #fff;box-shadow:inset 0 0 0 1px #b6e4d833;opacity:1;visibility:visible;transform:scaleY(1);transform-origin:top;transition:opacity .65s ease, transform .75s ease, visibility .75s}
-.secret-cover::before,.secret-cover::after{content:'✦';position:absolute;color:#fff;font-size:55px;opacity:.8}.secret-cover::before{top:12%;left:10%}.secret-cover::after{bottom:10%;right:12%}
-.secret-cover.opened{opacity:0;transform:scaleY(.78);visibility:hidden;pointer-events:none}
-.cover-card{position:relative;text-align:center;width:min(570px,88%);background:#fffdf5;border:2px solid #fff;border-radius:23px;box-shadow:0 16px 50px #6f9a9542;padding:32px 20px 27px;transform:rotate(-1deg)}
-.cover-top{font-size:13px;font-weight:800;color:#458d83;background:#e0f8ee;display:inline-block;border-radius:22px;padding:8px 18px}.cover-emoji{font-size:42px;margin:12px 0 5px}.cover-heading{font-weight:950;color:#354f65;font-size:clamp(27px,4vw,44px);letter-spacing:-.07em}.cover-description{font-size:clamp(13px,1.8vw,17px);line-height:1.9;color:#7b8994;margin:12px 0}.cover-description strong{color:#ef826b}.cover-stars{color:#f3ad61;font-size:23px}.start-btn{font-size:16px;background:#f07869;padding:13px 27px;box-shadow:0 5px 0 #c96459}.start-btn:hover{background:#e96f5f}
-.name-row{z-index:4}.result-row{z-index:4}
-.name-chip.active{background:#f18c79;color:white;border-color:#ed7a66;box-shadow:0 0 0 4px #fce6de}
-@media(max-width:750px){.cover-card{padding:30px 12px}.secret-cover{left:8px;right:8px}}
-
-/* 이름은 초기 빈 칸: 진행자가 각 칸에서 직접 선택 */
-.name-select{position:absolute;top:0;display:block;height:43px;width:105px;max-width:calc(100% - 8px);padding:0 22px 0 8px;text-align:center;text-align-last:center;border:2px solid #d8e8e5;background:#fff;color:#4e6477;font-size:13px;font-weight:800;border-radius:12px;box-shadow:0 4px 10px #54747719;pointer-events:auto;cursor:pointer;z-index:5;appearance:auto}
-.name-select:hover,.name-select:focus{border-color:#f1ab82;background:#fff7eb;outline:none}
-.name-select.active{border-color:#f18c79;background:#fff0e9}
-.name-select:disabled{opacity:.9;cursor:default}
-
-/* 결과는 안내 문장 대신 하단 번호 칸 안에 이름을 직접 표시 */
-.result-chip{height:51px;min-width:82px;max-width:132px;flex-direction:column;gap:1px;padding:4px 7px;line-height:1.15;transition:background .2s}
-.result-number{font-size:13px;font-weight:900}
-.result-person{font-size:13px;font-weight:850;color:#7d5c35;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.result-chip:not(.revealed) .result-person{display:none}
-.result-chip.revealed{background:#fff0ce;border-color:#f7d58b;color:#967041}
-.result-chip.revealed .result-person{display:block}
-.result-row{height:58px;bottom:0}
-
-/* 등록된 참가자 명단에서 직접 이름을 입력하는 6개 칸 */
-.name-input{position:absolute;top:0;height:43px;width:116px;max-width:calc(100% - 8px);padding:0 8px;text-align:center;border:2px solid #d8e8e5;background:#fff;color:#4e6477;font:800 14px "Pretendard","Noto Sans KR",system-ui,sans-serif;border-radius:12px;box-shadow:0 4px 10px #54747719;pointer-events:auto;z-index:5}
-.name-input::placeholder{color:#a3b2b7;font-weight:650}
-.name-input:hover,.name-input:focus{border-color:#f1ab82;background:#fff7eb;outline:none}
-.name-input.active{border-color:#f18c79;background:#fff0e9}
-.name-input:disabled{opacity:.9;cursor:default}
+/* 시작 전 경로를 완전히 가리고, 이름칸과 결과 번호는 가림막 밖에 둡니다. */
+.secret-cover{pointer-events:none;z-index:3}
+.name-row,.result-row{z-index:5}
+.moving-name{z-index:9}
+@media(max-width:650px){.cover-card{width:min(490px,90%);padding:22px 14px}.cover-title{font-size:28px}}
