@@ -1,363 +1,331 @@
 "use strict";
 
-// =============================================================
-// [진행자 설정] 이름별 고정 도착 번호
-// 이 설정은 참가자의 입력 순서와 관계없이 적용됩니다.
-// 예: 홍길동이 1번째, 3번째, 6번째 출발 칸 어디에 있든 1번으로 갑니다.
-// 지정하지 않은 참가자는 남은 번호에 자동 배정됩니다.
-// 빈칸을 허용하며, 번호는 전체 사다리 칸 수(예: 6칸이면 1~6) 기준입니다.
-// =============================================================
-const FIXED_RESULTS = {
-  "홍길동": 1,
-  "김철수": 4,
-  "이영희": 2,
+// 행운의 사다리 · 최대 10명. 등록 명단이나 고정 도착 번호는 없습니다.
+// 시작 전에는 가림막으로 경로를 숨깁니다. 시작 후 사다리 전체를 중립색으로 표시합니다.
+// 현재 시작한 참가자 단 한 명의 실제 이동 경로에만 색을 입힙니다.
+// 단일 대각선은 양쪽에서 이용할 수 있는 연결선입니다. X자와 건너뛰기는 없습니다.
+// 다음 참가자를 선택하면 이전 사람의 색칠 경로는 즉시 사라집니다.
+const COUNT = 10;
+const BASE_COLOR = "#a7b5c4"; // 아무도 선택하지 않았을 때 보이는 사다리 선 색
+const PALETTE = ["#e77793", "#3799d4", "#2cae94", "#a581d6", "#eaa141", "#6675cf", "#ce75b5", "#52aba1", "#e97e60", "#799ddd"];
+const $ = id => document.getElementById(id);
+const ui = {
+  area: $("ladderArea"), canvas: $("ladderCanvas"), cover: $("cover"), nameRow: $("nameRow"),
+  resultRow: $("resultRow"), moving: $("movingName"),
+  start: $("startBtn"), shuffle: $("shuffleBtn"),
+  build: $("buildBtn"), reveal: $("revealBtn"), status: $("status")
 };
-
-// 참가자 등록 명단: 여기에 이름을 계속 추가할 수 있습니다.
-// 화면에는 목록이 표시되지 않고, 위쪽 6개 칸에 직접 이름을 입력합니다.
-// 고정 결과를 설정한 이름도 반드시 이 명단에 포함해야 합니다.
-const PARTICIPANTS = [
-  "홍길동", "김철수", "이영희", "박민수", "최지우", "정하늘",
-  "김민준", "이서준", "박지호", "최도윤", "강하준", "윤시우"
-];
-
-// 실제 사다리 출발 칸은 명단의 인원수와 관계없이 6칸으로 고정합니다.
-const SLOT_COUNT = 6;
-const registeredNames = new Set(PARTICIPANTS.map(name => name.trim()));
-
-const el = {
-  canvas: document.getElementById("ladderCanvas"),
-  moving: document.getElementById("movingName"),
-  area: document.getElementById("ladderArea"),
-  nameRow: document.getElementById("nameRow"),
-  resultRow: document.getElementById("resultRow"),
-  build: document.getElementById("buildBtn"),
-  shuffle: document.getElementById("shuffleBtn"),
-  reveal: document.getElementById("revealBtn"),
-  start: document.getElementById("startBtn"),
-  cover: document.getElementById("cover"),
+let names = Array(COUNT).fill("");
+const state = {
+  stages: [], destinations: [], covered: true, selected: null,
+  showAll: false, running: false, current: null, finished: new Set(),
+  animationId: 0, timer: null, token: 0
 };
-// 빈 출발 칸에서 원하는 이름을 고를 수 있습니다.
-let slots = Array(SLOT_COUNT).fill("");
-const COLORS = ["#e45b78", "#2f98d8", "#18a98b", "#a06bdd", "#ec9a2c", "#626cdb", "#d272bb", "#51a1a0", "#ed6e3d", "#6c94d8"];
-const game = { names: [], target: [], rows: [], selected: null, revealAll: false, geom: null, animating: false, frame: null, token: 0, covered: true, progress: 0, finished:new Set() };
+const rand = (min,max) => min + Math.floor(Math.random()*(max-min+1));
+function shuffled(array){
+  const copy = array.slice();
+  for(let i=copy.length-1;i>0;i--){const j=rand(0,i);[copy[i],copy[j]]=[copy[j],copy[i]];}
+  return copy;
+}
 
-function parseNames() {
-  if (!PARTICIPANTS.length) throw Error("참가자 명단을 등록해 주세요.");
-  if (new Set(PARTICIPANTS).size !== PARTICIPANTS.length) throw Error("참가자 명단에 같은 이름이 중복되었습니다.");
-  if (!slots.some(Boolean)) throw Error("최소 한 명의 이름을 입력해 주세요.");
-  if (slots.some(name => name && !registeredNames.has(name))) throw Error("참가자 명단에 등록되지 않은 이름이 있습니다.");
-  if (new Set(slots.filter(Boolean)).size !== slots.filter(Boolean).length) throw Error("같은 이름을 두 칸에 중복 선택할 수 없습니다.");
-  return [...slots];
-}
-function ready() {
-  const active = slots.filter(Boolean);
-  return active.length > 0 && new Set(active).size === active.length && active.every(name => registeredNames.has(name));
-}
-function shuffle(array) {
-  const output = [...array];
-  for (let i = output.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [output[i], output[j]] = [output[j], output[i]];
-  }
-  return output;
-}
-function determineTargets(names) {
-  const n = names.length;
-  const target = Array(n).fill(-1);
-  const assigned = new Set();
-  names.forEach((name, index) => {
-    if (!name || !Object.prototype.hasOwnProperty.call(FIXED_RESULTS, name)) return;
-    const num = FIXED_RESULTS[name];
-    if (!Number.isInteger(num) || num < 1 || num > n) throw Error(`'${name}'의 고정 번호 ${num}이(가) 참가자 수(1~${n}) 범위를 벗어납니다.`);
-    if (assigned.has(num)) throw Error(`고정 결과 ${num}번이 중복되었습니다. 서로 다른 번호로 설정하세요.`);
-    target[index] = num - 1;
-    assigned.add(num);
-  });
-  const remaining = shuffle(Array.from({length: n}, (_,i)=>i).filter(i => !assigned.has(i+1)));
-  let next = 0;
-  return target.map(t => t === -1 ? remaining[next++] : t);
-}
-// 현재 가로 위치의 목표 도착 번호를 정렬하는 adjacent-swap 네트워크 생성.
-// 마지막 행까지 모든 가로선을 따라가면 각 이름이 자신의 목표 번호로 도착합니다.
-function buildRows(target) {
-  // 빈 출발 칸도 익명 경로로 계산하되 실제 참가자 이름은 표시하지 않습니다.
-  // 목표 순열을 인접 교환으로만 정렬합니다. 결과에 영향 없는 장식용 가로선은 만들지 않습니다.
-  const state = [...target];
-  const rows = [];
-  let guard = 0;
-  while (state.some((value, i) => value !== i)) {
-    if (++guard > state.length * state.length) throw Error("사다리 생성에 실패했습니다.");
-    const swaps = [];
-    for (let i = 0; i < state.length - 1; i++) {
-      if (state[i] > state[i+1]) {
-        [state[i],state[i+1]]=[state[i+1],state[i]];
-        swaps.push(i);
-        i++; // 같은 높이에서 인접한 가로선이 이어지지 않게 처리
+function createStages(){
+  // 끊어진 다리 없이, 10개 세로줄 사이의 9개 간격을 전부 골고루 연결합니다.
+  // 각 간격에는 반드시 가로선 또는 대각선이 2개 이상 배치됩니다.
+  // 매 판 18~20개 높이 단계에 여러 연결선을 분산해 큰 빈 공간이 생기지 않습니다.
+  const stageCount=rand(18,20);
+  const diagonalPositions=new Set([3,8,12,16]);
+  const gaps=COUNT-1;
+  const primaries=shuffled([...Array(gaps).keys(),...Array(gaps).keys()]);
+  const usage=Array(gaps).fill(0);
+  const stages=[];
+  for(let i=0;i<stageCount;i++){
+    const kind=diagonalPositions.has(i)?"diagonal":"horizontal";
+    let first;
+    if(i<primaries.length){
+      first=primaries[i];
+    }else{
+      const min=Math.min(...usage);
+      const possible=usage.map((v,index)=>v===min?index:-1).filter(v=>v>=0);
+      first=possible[rand(0,possible.length-1)];
+    }
+    usage[first]++;
+    const pairs=[[first,first+1]];
+    if(kind==="horizontal"&&Math.random()<.51){
+      const candidates=[];
+      for(let gap=0;gap<gaps;gap++){
+        // 같은 높이에서 연결선끼리 만나거나 X자를 만들지 않게 합니다.
+        if(Math.abs(gap-first)>=2)candidates.push(gap);
+      }
+      if(candidates.length){
+        const min=Math.min(...candidates.map(g=>usage[g]));
+        const least=candidates.filter(g=>usage[g]===min);
+        const second=least[rand(0,least.length-1)];
+        pairs.push([second,second+1]);
+        usage[second]++;
       }
     }
-    if (swaps.length) rows.push(swaps);
+    // 한 높이에 대각선은 1개만 존재합니다. X자 교차는 만들지 않습니다.
+    stages.push({kind,pairs,slope:kind==="diagonal"?(Math.random()<.5?1:-1):0});
   }
-  return rows;
+  return stages;
 }
-function trace(start) {
-  const points = [{x:start, y:-1}];
-  let x = start;
-  game.rows.forEach((row, index) => {
-    const left = row.includes(x-1);
-    const right = row.includes(x);
-    if (left || right) {
-      const next = left ? x-1 : x+1;
-      points.push({x, y:index});
-      points.push({x:next, y:index});
-      x = next;
+function partner(stage,col){
+  for(const [left,right] of stage.pairs){
+    if(left===col) return right;
+    if(right===col) return left;
+  }
+  return col;
+}
+function setDestinations(){
+  state.destinations=Array.from({length:COUNT},(_,start)=>
+    state.stages.reduce((col,stage)=>partner(stage,col),start));
+  if(new Set(state.destinations).size!==COUNT) throw new Error("도착 번호가 중복되었습니다.");
+}
+function dimensions(){
+  const width=ui.area.clientWidth, height=ui.area.clientHeight;
+  const left=76, right=width-76, top=94, bottom=height-91;
+  const step=(bottom-top)/(state.stages.length+1);
+  return {width,height,left,right,top,bottom,step,
+    x:col=>left+(right-left)*col/(COUNT-1),
+    y:stage=>top+(stage+1)*step,
+    span:Math.min(12,step*.34)};
+}
+function line(ctx,a,b,color,size=3,dash=[]){
+  ctx.beginPath();ctx.setLineDash(dash);
+  ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+  ctx.lineWidth=size;ctx.strokeStyle=color;ctx.stroke();ctx.setLineDash([]);
+}
+function segmentPoint(s,t){
+  // 끊어짐·점프·순간이동 없이 모든 이동은 보이는 실선 위에서만 일어납니다.
+  return {x:s.a.x+(s.b.x-s.a.x)*t,y:s.a.y+(s.b.y-s.a.y)*t};
+}
+function drawConnector(ctx,from,to,kind,color,size,progress=1){
+  if(progress>0)line(ctx,from,segmentPoint({a:from,b:to},progress),color,size);
+}
+// 대각선은 한 선만 존재합니다. 양 끝에 접속하는 세로줄의 높이만 다릅니다.
+function diagonalEndY(stage,col,pair,y,span){
+  const left=pair[0];
+  const isLeft=col===left;
+  return y+((isLeft ? -stage.slope : stage.slope)*span);
+}
+function drawBase(ctx,g){
+  // 10개의 세로줄은 항상 끊기지 않고 회색으로 표시됩니다.
+  for(let col=0;col<COUNT;col++){
+    const x=g.x(col);
+    line(ctx,{x,y:g.top},{x,y:g.bottom},BASE_COLOR,3.5);
+  }
+  state.stages.forEach((stage,i)=>{
+    const y=g.y(i),span=g.span;
+    for(const pair of stage.pairs){
+      const [a,b]=pair;
+      if(stage.kind==="horizontal"){
+        line(ctx,{x:g.x(a),y},{x:g.x(b),y},BASE_COLOR,3.3);
+      }else{
+        // 단일 대각선 하나만 그립니다. 반대편 선은 그리지 않습니다.
+        line(ctx,
+          {x:g.x(a),y:diagonalEndY(stage,a,pair,y,span)},
+          {x:g.x(b),y:diagonalEndY(stage,b,pair,y,span)},
+          BASE_COLOR,3.3);
+      }
     }
   });
-  points.push({x,y:game.rows.length});
-  return {points, end:x};
 }
-function getGeometry() {
-  const width = el.area.clientWidth, height = el.area.clientHeight;
-  const n = game.names.length;
-  const side = Math.max(48, width / (n*2));
-  const top = 78, bottom = height - 72;
-  const colX = i => side + (width-2*side)*i/(n-1);
-  const rowY = i => top + (bottom-top)*(i+1)/(game.rows.length+1);
-  return {colX,rowY,top,bottom};
-}
-
-function draw() {
-  if (!game.names.length) return;
-  const n = game.names.length;
-  const width = el.area.clientWidth;
-  const height = el.area.clientHeight;
-  const ratio = window.devicePixelRatio || 1;
-  el.canvas.width = Math.round(width * ratio);
-  el.canvas.height = Math.round(height * ratio);
-  const ctx = el.canvas.getContext("2d");
-  ctx.scale(ratio, ratio);
-  const {colX,rowY,top,bottom} = getGeometry();
-  ctx.lineCap="round";
-  ctx.strokeStyle="#d3dfdd";ctx.lineWidth=3;
-  for (let i=0;i<n;i++) {ctx.beginPath();ctx.moveTo(colX(i), top);ctx.lineTo(colX(i),bottom);ctx.stroke();}
-  ctx.strokeStyle="#b7c6c7";ctx.lineWidth=3;
-  game.rows.forEach((row,r) => row.forEach(i=>{ctx.beginPath();ctx.moveTo(colX(i),rowY(r));ctx.lineTo(colX(i+1),rowY(r));ctx.stroke();}));
-  const indices = game.revealAll ? game.names.map((_,i)=>i) : game.selected === null || game.animating || game.covered ? [] : [game.selected];
-  for(const start of indices) {
-    const {points} = trace(start);
-    ctx.strokeStyle=COLORS[start%COLORS.length];ctx.lineWidth=5;ctx.beginPath();
-    ctx.moveTo(colX(start),top);
-    points.forEach(p=>{
-      if(p.y === -1)return;
-      if(p.y === game.rows.length)ctx.lineTo(colX(p.x),bottom);
-      else ctx.lineTo(colX(p.x),rowY(p.y));
-    });
-    ctx.stroke();
+function makeRoute(start,g=dimensions()){
+  let col=start, position={x:g.x(col),y:g.top};
+  const segments=[];
+  function append(to,kind="vertical"){
+    const weight=Math.hypot(to.x-position.x,to.y-position.y);
+    if(weight>.01)segments.push({a:position,b:to,kind,weight});
+    position=to;
   }
-  if(game.animating && game.selected !== null) drawPartialPath(ctx, game.selected, game.progress, colX, rowY, top, bottom);
-  // 위아래 칩이 세로선의 x좌표와 정확하게 일치하도록 절대 위치 지정
-  [...el.nameRow.children].forEach((chip,i)=>{chip.style.position="absolute";chip.style.left=`${colX(i)}px`;chip.style.transform="translateX(-50%)";});
-  [...el.resultRow.children].forEach((chip,i)=>{chip.style.position="absolute";chip.style.left=`${colX(i)}px`;chip.style.transform="translateX(-50%)";});
+  state.stages.forEach((stage,i)=>{
+    const dest=partner(stage,col);
+    if(dest===col)return;
+    const y=g.y(i);
+    if(stage.kind==="horizontal"){
+      append({x:g.x(col),y});
+      append({x:g.x(dest),y},"horizontal");
+    }else{
+      const pair=stage.pairs.find(([a,b])=>a===col||b===col);
+      if(!pair)throw new Error("대각선 경로를 찾지 못했습니다.");
+      // 두 출발 칸 모두 똑같은 단일 대각선을 양방향으로 사용합니다.
+      // 방향에 따라 대각선 위에서 잠깐 위로 진행할 수 있습니다.
+      append({x:g.x(col),y:diagonalEndY(stage,col,pair,y,g.span)});
+      append({x:g.x(dest),y:diagonalEndY(stage,dest,pair,y,g.span)},"diagonal");
+    }
+    col=dest;
+  });
+  append({x:g.x(col),y:g.bottom});
+  const total=segments.reduce((sum,s)=>sum+s.weight,0);
+  return {start,end:col,segments,total,progress:0};
 }
-function renderLabels() {
-  el.nameRow.replaceChildren();
-  el.resultRow.replaceChildren();
-  slots.forEach((name, index) => {
-    const input = document.createElement("input");
-    input.type = "text";
-    input.className = "name-input";
-    input.maxLength = 40;
-    input.autocomplete = "off";
-    input.spellcheck = false;
-    input.placeholder = "이름 입력";
-    input.value = name;
-    input.setAttribute("aria-label", `${index+1}번째 칸 이름 직접 입력`);
-    input.addEventListener("focus", () => {
-      // 선택해도 도착 결과는 사다리 공개 전까지 표시하지 않습니다.
-      if (game.animating) return;
-      game.selected = index;
-      game.revealAll = false;
-      updateSelection();
-    });
-    input.addEventListener("change", () => {
-      if (game.animating) return;
-      const value = input.value.trim();
-      if (value && !registeredNames.has(value)) {
-        window.alert(`'${value}'은(는) 등록되지 않은 이름입니다.\nscript.js의 PARTICIPANTS 명단을 확인해 주세요.`);
-        input.value = slots[index];
-        return;
-      }
-      if (value && slots.some((other, i) => i !== index && other === value)) {
-        window.alert(`'${value}'은(는) 이미 다른 칸에 입력되어 있습니다.`);
-        input.value = slots[index];
-        return;
-      }
-      slots[index] = value;
-      buildGame();
-      if (value) {
-        game.selected = index;
-        updateSelection();
-      }
-    });
-    input.addEventListener("keydown", event => {
-      if (event.key === "Enter") input.blur();
-    });
-    el.nameRow.appendChild(input);
-  });
-  slots.forEach((_, i) => {
-    const chip = document.createElement("div");
-    chip.className = "result-chip";
-    const number = document.createElement("span");
-    number.className = "result-number";
-    number.textContent = `${i+1}번`;
-    const person = document.createElement("span");
-    person.className = "result-person";
-    person.textContent = "";
-    chip.append(number, person);
-    el.resultRow.appendChild(chip);
-  });
+function canvasContext(){
+  const g=dimensions(); if(g.width<1||g.height<1)return null;
+  const pixelRatio=window.devicePixelRatio||1;
+  const scaledWidth=Math.round(g.width*pixelRatio), scaledHeight=Math.round(g.height*pixelRatio);
+  if(ui.canvas.width!==scaledWidth||ui.canvas.height!==scaledHeight){ui.canvas.width=scaledWidth;ui.canvas.height=scaledHeight;}
+  const ctx=ui.canvas.getContext("2d");
+  ctx.setTransform(pixelRatio,0,0,pixelRatio,0,0);
+  ctx.clearRect(0,0,g.width,g.height);ctx.lineCap="round";ctx.lineJoin="round";
+  return {ctx,g};
 }
-function updateSelection() {
-  const selected = game.selected;
-  const canShowResult = !game.covered && !game.animating;
-  [...el.nameRow.children].forEach((node,i)=>node.classList.toggle("active",i===selected&&!game.revealAll));
-  [...el.resultRow.children].forEach((node,i)=>{
-    const showAll = game.revealAll && !game.covered;
-    node.classList.toggle("active",canShowResult && selected!==null && game.finished.has(selected) && !game.revealAll && game.target[selected]===i);
-    node.classList.toggle("revealed",showAll);
-    // 도착 번호별로 실제 도착한 이름을 찾아 해당 칸 안에 표시합니다.
-    const person = node.querySelector(".result-person");
-    const origin = showAll ? game.target.indexOf(i) : -1;
-    person.textContent = origin >= 0 && game.names[origin] ? game.names[origin] : "";
+function draw(){
+  const drawing=canvasContext();if(!drawing)return;
+  const {ctx,g}=drawing;
+  // 기본 사다리는 게임 내내 동일한 중립색으로 보입니다.
+  drawBase(ctx,g);
+  // 선택하고 실제로 출발시킨 단 한 사람의 경로만 덧칠합니다.
+  if(state.current && !state.showAll){
+    const r=state.current,color=PALETTE[r.start];
+    let distance=r.total*r.progress;
+    for(const segment of r.segments){
+      if(distance<=0)break;
+      const portion=Math.min(1,distance/segment.weight);
+      drawConnector(ctx,segment.a,segment.b,segment.kind,color,7,portion);
+      distance-=segment.weight;
+    }
+  }
+  [...ui.nameRow.children].forEach((input,i)=>input.style.left=`${g.x(i)}px`);
+  [...ui.resultRow.children].forEach((chip,i)=>chip.style.left=`${g.x(i)}px`);
+}
+function renderInputs(){
+  ui.nameRow.replaceChildren();ui.resultRow.replaceChildren();
+  for(let i=0;i<COUNT;i++){
+    const inp=document.createElement("input");
+    inp.type="text";inp.className="name-input";inp.maxLength=24;
+    inp.autocomplete="off";inp.spellcheck=false;inp.placeholder="이름 입력";
+    inp.setAttribute("aria-label",`${i+1}번째 이름 입력`);inp.value=names[i];
+    inp.addEventListener("focus",()=>{
+      if(state.running)return;
+      state.selected=i;state.showAll=false;state.current=null;
+      ui.moving.classList.remove("visible");update();
+    });
+    inp.addEventListener("click",()=>{
+      if(state.running)return;
+      state.selected=i;state.showAll=false;state.current=null;update();
+    });
+    inp.addEventListener("input",()=>{
+      if(state.running)return;
+      names[i]=inp.value.trimStart();
+      reset(false);state.selected=i;update();
+    });
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter")inp.blur();});
+    ui.nameRow.append(inp);
+    const chip=document.createElement("div");chip.className="result-chip";
+    const number=document.createElement("span");number.className="num";number.textContent=`${i+1}번`;
+    const person=document.createElement("span");person.className="person";
+    chip.append(number,person);ui.resultRow.append(chip);
+  }
+}
+function hasParticipants(){return names.some(n=>n.trim());}
+function update(){
+  [...ui.nameRow.children].forEach((inp,i)=>{
+    inp.classList.toggle("selected",state.selected===i&&!state.showAll);
+    inp.disabled=state.running;
   });
-  el.reveal.textContent=game.revealAll ? "전체 결과 숨기기" : "전체 결과 보기";
-  el.start.disabled = game.animating || !ready();
-  el.reveal.disabled = game.animating || !ready();
-  el.start.textContent = game.animating ? "이동 중..." : "▶ 시작!";
+  [...ui.resultRow.children].forEach((chip,i)=>{
+    const owner=state.destinations.indexOf(i);
+    const showAll=state.showAll && owner>=0 && !!names[owner].trim();
+    const showCurrent=!state.running && state.current && state.current.progress>=1 && state.current.end===i;
+    const showFinished=owner>=0 && state.finished.has(owner);
+    const show=showAll||showCurrent||showFinished;
+    chip.classList.toggle("revealed",Boolean(show));
+    chip.classList.toggle("active",Boolean(showCurrent)&&!state.showAll);
+    chip.querySelector(".person").textContent=show&&owner>=0?names[owner].trim():"";
+  });
+  ui.start.disabled=state.running||!hasParticipants();
+  ui.shuffle.disabled=state.running;ui.build.disabled=state.running;
+  ui.reveal.disabled=state.running||!hasParticipants()||state.covered;
+  ui.start.textContent=state.running?"이동 중…":"▶ 시작!";
+  ui.cover.classList.toggle("opened",!state.covered);
   draw();
 }
-// 행마다 바뀌는 방향을 포함한 실제 사다리 경로를 화면 좌표로 환산
-function pathPixels(start) {
-  const {colX,rowY,top,bottom} = getGeometry();
-  return trace(start).points.map(p => ({
-    x:colX(p.x),
-    y:p.y === -1 ? top : p.y === game.rows.length ? bottom : rowY(p.y)
-  }));
+
+function stopMotion(){
+  state.token++;
+  if(state.animationId)cancelAnimationFrame(state.animationId);
+  if(state.timer)clearTimeout(state.timer);
+  state.animationId=0;state.timer=null;state.running=false;
+  ui.moving.classList.remove("visible");ui.moving.style.transform="translate(-50%,-50%)";
 }
-function stopAnimation() {
-  game.token++;
-  if(game.frame !== null) cancelAnimationFrame(game.frame);
-  game.frame = null;
-  game.animating = false;
-  el.moving.classList.remove("visible");
-  [...el.nameRow.children].forEach(chip => chip.disabled = false);
-  el.build.disabled = false;
-  el.shuffle.disabled = false;
-  el.reveal.disabled = false;
-  el.start.disabled = !ready();
+function reset(rebuild){
+  stopMotion();
+  if(rebuild)state.stages=createStages();
+  setDestinations();state.covered=true;state.showAll=false;state.selected=null;
+  state.current=null;state.finished.clear();
+  ui.status.textContent="";
+  update();
 }
-function drawPartialPath(ctx, start, proportion, colX, rowY, top, bottom) {
-  const pts = trace(start).points.map(pt=>({x: colX(pt.x), y: pt.y === -1 ? top : pt.y === game.rows.length ? bottom : rowY(pt.y)}));
-  const distances = pts.slice(1).map((pt,i)=>Math.hypot(pt.x-pts[i].x,pt.y-pts[i].y));
-  const total=distances.reduce((a,b)=>a+b,0);
-  let remain=total*proportion;
-  ctx.beginPath();ctx.moveTo(pts[0].x,pts[0].y);
-  for(let i=1;i<pts.length && remain>0;i++){
-    const fraction=Math.min(1,remain/(distances[i-1]||1));
-    ctx.lineTo(pts[i-1].x+(pts[i].x-pts[i-1].x)*fraction,pts[i-1].y+(pts[i].y-pts[i-1].y)*fraction);
-    remain-=distances[i-1];
-  }
-  ctx.strokeStyle=COLORS[start%COLORS.length];ctx.lineWidth=7;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
-}
-function animateName(start) {
-  if(game.animating || !ready() || !game.names.length || !game.names[start]) return;
-  stopAnimation();
-  game.selected=start;
-  game.revealAll=false;
-  game.animating=true;
-  game.progress=0;
-  game.covered=false;
-  el.cover.classList.add("opened");
-  const token = game.token;
-  const points=pathPixels(start);
-  // 경로 좌표의 누적 거리를 이용하여 짧은 가로선도 자연스럽게 애니메이션 처리
-  const segments=[];
-  let total=0;
-  for(let i=1;i<points.length;i++) {
-    const from=points[i-1],to=points[i];
-    const distance=Math.hypot(to.x-from.x,to.y-from.y);
-    if(distance>0) {segments.push({from,to,at:total,distance});total+=distance;}
-  }
-  const tag=el.moving;
-  tag.textContent=game.names[start];
-  tag.style.background=COLORS[start%COLORS.length];
-  tag.style.left=`${points[0].x}px`;
-  tag.style.top=`${points[0].y}px`;
-  // 이름표는 사다리가 공개된 다음에 나타납니다.
-  tag.classList.remove("visible");
-  [...el.nameRow.children].forEach(chip=>chip.disabled=true);
-  el.build.disabled=el.shuffle.disabled=el.reveal.disabled=el.start.disabled=true;
-  updateSelection();
-  // 긴 사다리도 행사 진행이 느려지지 않도록 전체 이동을 4~8초로 조절
-  const duration=Math.max(4000,Math.min(8000,total*3.8));
-  let started=null;
-  function step(timestamp) {
-    if(token!==game.token)return;
-    if(started===null)started=timestamp;
-    const t=Math.min(1,(timestamp-started)/duration);
-    const traveled=total*t;
-    game.progress=t;
+function animateSelected(start){
+  if(state.running||!names[start]?.trim())return;
+  stopMotion();
+  const route=makeRoute(start);
+  state.current=route;state.selected=start;state.showAll=false;
+  state.covered=false;state.running=true;
+  const tag=ui.moving;tag.textContent=names[start].trim();tag.style.background=PALETTE[start];
+  tag.style.left=`${route.segments[0].a.x}px`;tag.style.top=`${route.segments[0].a.y}px`;
+  tag.style.transform="translate(-50%,-50%)";tag.classList.remove("visible");
+  update();
+  const token=state.token;
+  const duration=Math.min(4900,Math.max(3450,route.total*2.1));
+  let startTime=null;
+  function frame(timestamp){
+    if(token!==state.token)return;
+    if(startTime===null)startTime=timestamp;
+    const fraction=Math.min(1,(timestamp-startTime)/duration);
+    route.progress=fraction;let distance=route.total*fraction;
+    let location=route.segments[0].a;
+    for(const segment of route.segments){
+      if(distance<segment.weight){
+        const t=distance/segment.weight;
+        location=segmentPoint(segment,t);
+        break;
+      }
+      location=segment.b;distance-=segment.weight;
+    }
+    tag.style.left=`${location.x}px`;tag.style.top=`${location.y}px`;
+    tag.style.transform="translate(-50%,-50%)";
     draw();
-    let segment=segments[segments.length-1];
-    for(const seg of segments)if(traveled<=seg.at+seg.distance){segment=seg;break;}
-    const fraction=Math.max(0,Math.min(1,(traveled-segment.at)/segment.distance));
-    tag.style.left=`${segment.from.x+(segment.to.x-segment.from.x)*fraction}px`;
-    tag.style.top=`${segment.from.y+(segment.to.y-segment.from.y)*fraction}px`;
-    if(t<1){game.frame=requestAnimationFrame(step);return;}
-    stopAnimation();
-    game.finished.add(start);
-    updateSelection();
+    if(fraction<1){state.animationId=requestAnimationFrame(frame);return;}
+    state.running=false;tag.classList.remove("visible");
+    state.finished.add(start);route.progress=1;
+    ui.status.textContent=`${names[start].trim()}님이 ${route.end+1}번에 도착했습니다.`;
+    update();
   }
-  // 가림막이 열리고 사다리가 등장한 후 이동 시작
-  setTimeout(()=>{if(token===game.token){tag.classList.add("visible");game.frame=requestAnimationFrame(step);}}, 750);
+  state.timer=setTimeout(()=>{
+    if(token!==state.token)return;
+    tag.classList.add("visible");
+    state.animationId=requestAnimationFrame(frame);
+  },450);
 }
-function buildGame(){
-  stopAnimation();
-  try {
-    if (!PARTICIPANTS.length || PARTICIPANTS.some(name => !name.trim()) || registeredNames.size !== PARTICIPANTS.length) {
-      throw Error("script.js 참가자 명단에는 중복되지 않는 이름을 등록하세요.");
-    }
-    if (slots.length !== SLOT_COUNT) slots=Array(SLOT_COUNT).fill("");
-    el.area.style.minWidth = `${Math.max(600, slots.length * 110)}px`;
-    game.names=[...slots]; game.selected=null;game.revealAll=false;game.covered=true;game.progress=0;game.finished=new Set();
-    game.target=[];game.rows=[];
-    if(ready()) {
-      const names=parseNames(),target=determineTargets(names);
-      game.target=target;game.rows=buildRows(target);
-      for(let i=0;i<names.length;i++)if(trace(i).end!==target[i])throw Error("경로 검증에 실패했습니다.");
-    }
-    el.cover.classList.remove("opened");
-    renderLabels();updateSelection();
-  }catch(err){window.alert(err.message);}
-}
-el.build.addEventListener("click",buildGame);
-el.start.addEventListener("click",()=>{
-  if(game.animating || !ready())return;
-  // 이름을 선택하는 순서와 관계없이 첫 번째 칸부터 진행합니다.
-  const next=game.names.findIndex((name,i)=>Boolean(name) && !game.finished.has(i));
-  const chosen = game.selected !== null && game.names[game.selected] ? game.selected : next;
-  if(chosen >= 0) animateName(chosen);
+
+renderInputs();reset(true);
+ui.start.addEventListener("click",()=>{
+  if(state.running||!hasParticipants())return;
+  let chosen=state.selected!==null&&names[state.selected].trim()?state.selected:-1;
+  if(chosen<0)chosen=names.findIndex((n,i)=>n.trim()&&!state.finished.has(i));
+  if(chosen<0)chosen=names.findIndex(n=>n.trim());
+  if(chosen>=0){
+    animateSelected(chosen);
+  }
 });
-el.shuffle.addEventListener("click",()=>{
-  if(!ready()) {window.alert("최소 한 명의 이름을 입력해 주세요.");return;}
-  slots=shuffle(slots);buildGame();
+ui.shuffle.addEventListener("click",()=>{
+  if(state.running)return;names=shuffled(names);renderInputs();reset(true);
 });
-el.reveal.addEventListener("click",()=>{
-  if(game.animating || !ready())return;
-  game.revealAll=!game.revealAll;
-  if(game.revealAll) {game.covered=false;el.cover.classList.add("opened");}
-  else {game.covered=true;el.cover.classList.remove("opened");}
-  game.selected=null;updateSelection();
+ui.build.addEventListener("click",()=>{if(!state.running)reset(true);});
+ui.reveal.addEventListener("click",()=>{
+  if(state.running||!hasParticipants())return;
+  state.showAll=!state.showAll;
+  state.current=null;state.selected=null;
+  update();
 });
-window.addEventListener("resize",()=>{if(game.animating)stopAnimation();draw();});
-buildGame();
+window.addEventListener("resize",()=>{
+  if(state.running){stopMotion();state.current=null;}
+  else if(state.current){
+    const keep=state.current.start,progress=state.current.progress;
+    state.current=makeRoute(keep);state.current.progress=progress;
+  }
+  update();
+});
+// 브라우저 자동화 테스트에서 결과가 일대일 대응인지 확인할 수 있습니다.
+window.__ladderTest={getDestinations:()=>state.destinations.slice(),getStages:()=>state.stages.map(s=>({...s})),getRunning:()=>state.running,getCovered:()=>state.covered};
